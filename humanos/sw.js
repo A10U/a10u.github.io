@@ -2,15 +2,16 @@
 
 const scope = self.registration.scope;
 const prefix = 'human-os|' + scope + '|';
-const cacheName = prefix + 'v4';
+const cacheName = prefix + 'v5';
 const index = new URL('index.html', scope).href;
+const rain = new URL('assets/rain.mp3', scope).href;
 const files = new Set([
   './', 'styles.css', 'app.webmanifest',
   'practices.js', 'practices-en.js', 'practices-zh.js', 'practices-ja.js',
   'strings.js', 'storage.js', 'audio.js', 'icons.js', 'app.js', 'analytics.js',
   'assets/lotus.svg', 'assets/icon-192.png', 'assets/icon-512.png',
   'assets/thai.woff2', 'assets/manrope.woff2',
-  'assets/bird.webp', 'assets/lake.webp', 'assets/practices.webp'
+  'assets/bird.webp', 'assets/lake.webp', 'assets/practices.webp', 'assets/rain.mp3'
 ].map(path => new URL(path, scope).href));
 
 self.addEventListener('install', event => {
@@ -41,6 +42,11 @@ self.addEventListener('fetch', event => {
   if (!files.has(key)) return;
 
   event.respondWith((async () => {
+    // The recording is versioned with the app. Play immediately on slow connections.
+    if (key === rain) {
+      const saved = await caches.match(key, { cacheName });
+      if (saved) return saved;
+    }
     try {
       const response = await fetch(request, { cache: 'no-cache' });
       if (response.status === 200 && !response.redirected) {

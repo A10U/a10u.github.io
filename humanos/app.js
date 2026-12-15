@@ -394,7 +394,7 @@ function selectSound(mode) {
   refreshSound();
 }
 
-window.addEventListener('human-audio-error',()=>soundProblem(true));
+window.addEventListener('human-audio-error',()=>soundProblem(ambience==='file'));
 sounds.addEventListener('close',()=>{
   if (!session) audio.setAmbience('off');
   else if (session.paused) audio.setPaused(true);

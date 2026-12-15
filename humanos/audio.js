@@ -4,6 +4,8 @@
   let ctx, active;
   let volume = 0.45;
   let loopFile = true;
+  const rainURL = 'assets/rain.mp3';
+  let rainBytes;
 
   function unlock() {
     try {
@@ -18,6 +20,41 @@
     } catch {
       return false;
     }
+  }
+
+  // Keep the compressed recording between sessions. Release decoded PCM on stop.
+  async function readRain() {
+    if (rainURL.startsWith('data:')) {
+      const bytes = atob(rainURL.slice(rainURL.indexOf(',') + 1));
+      return Uint8Array.from(bytes, c => c.charCodeAt(0)).buffer;
+    }
+    const response = await fetch(rainURL);
+    if (!response.ok) throw new Error('Rain recording unavailable');
+    return response.arrayBuffer();
+  }
+
+  async function prepareRain(track) {
+    try {
+      rainBytes ??= readRain();
+      const bytes = await rainBytes;
+      if (track !== active) return;
+      const buffer = await ctx.decodeAudioData(bytes.slice(0));
+      if (track !== active) return;
+      // Both ends include 0.5 s of the same sound beyond the seam to
+      // keep codec padding and decode transients outside the loop.
+      const loopStart = 0.679; // Low-amplitude splice on both stereo channels.
+      const duration = 36;
+      if (buffer.duration < loopStart + duration) throw new Error('Incomplete rain recording');
+      track.buffer = buffer;
+      track.loopStart = loopStart;
+      track.duration = duration;
+    } catch {
+      rainBytes = null;
+      if (track !== active) return;
+      // Retain the lightweight generator if a transfer or MP3 decode fails.
+      track.buffer = soundscape('rain');
+    }
+    if (!track.paused) startBuffer(track);
   }
 
   // Render once per selection. Native buffer playback needs no animation loop.
@@ -160,14 +197,19 @@
   }
 
   function startBuffer(track) {
+    if (!track.buffer) return; // A resume can precede the first decode.
     const source = ctx.createBufferSource();
     source.buffer = track.buffer;
     source.loop = true;
+    if (track.loopStart) {
+      source.loopStart = track.loopStart;
+      source.loopEnd = track.loopStart + track.duration;
+    }
     connect(track, source, track.offset ? 0.04 : 0.24);
     const gain = track.gain;
     source.onended = () => { source.disconnect(); gain.disconnect(); };
     track.start = ctx.currentTime;
-    source.start(track.start, track.offset);
+    source.start(track.start, (track.loopStart || 0) + track.offset);
     if (track.mode === 'forest') track.timer = setTimeout(() => birds(track), 2400);
   }
 
@@ -177,7 +219,7 @@
     if (!source) return;
     track.source = track.gain = null;
     const now = ctx.currentTime;
-    track.offset = (track.offset + now - track.start) % track.buffer.duration;
+    track.offset = (track.offset + now - track.start) % (track.duration || track.buffer.duration);
     if (ctx.state === 'running') {
       gain.gain.setTargetAtTime(0, now, 0.018);
       source.stop(now + 0.14);
@@ -217,6 +259,12 @@
       if (mode === 'off') { stop(); return true; }
       if (!['rain', 'forest', 'sea', 'bells', 'music'].includes(mode) || !unlock()) return false;
       if (active?.mode === mode) return setPaused(false);
+      if (mode === 'rain') {
+        stop();
+        const track = active = { mode, offset: 0, paused: false };
+        prepareRain(track).catch(() => mediaError(track));
+        return true;
+      }
       const buffer = mode === 'bells' || mode === 'music' ? instrumental(mode) : soundscape(mode);
       stop();
       active = { mode, buffer, offset: 0, paused: false };
