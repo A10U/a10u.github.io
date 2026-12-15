@@ -293,15 +293,29 @@ function localVoice() {
   return available.find(v=>v.lang===lang.locale) ||
     available.find(v=>v.lang.toLowerCase().split(/[-_]/)[0] === lang.code);
 }
+function guideKey() {
+  return lang.code + (prefs.speakers[lang.code]==='male' ? '-male' : '');
+}
 function settingsPanel() {
-  const voice = localVoice();
   const switches = ['sound','voice','largeText','reducedMotion'].map(key=>{
-    const disabled = key==='voice' && !voice;
-    const hint = disabled ? t('noVoice') : key==='sound' ? t('bellInfo') : '';
-    return `<label class="toggle">
+    const hint = key==='sound' ? t('bellInfo') : key==='voice' ? t('voiceHint') : '';
+    const row = `<label class="toggle">
       <span>${t(key)}${hint?`<small>${hint}</small>`:''}</span>
-      <input type="checkbox" role="switch" data-pref="${key}" ${prefs[key] && !disabled?'checked':''} ${disabled?'disabled':''}>
+      <input type="checkbox" role="switch" data-pref="${key}" ${prefs[key]?'checked':''}>
     </label>`;
+    if (key!=='voice') return row;
+    return `<div class="voice-setting">${row}
+      <div class="voice-controls">
+        <div class="voice-select">
+          <select id="guide-voice" aria-label="${t('narrator')}">
+            ${['female','male'].map(v=>`<option value="${v}" ${prefs.speakers[lang.code]===v?'selected':''}>${t(v)}</option>`).join('')}
+          </select>
+          ${icon('down',17)}
+        </div>
+        <button data-act="preview-voice" class="text-button">${icon('play',16)}${t('previewVoice')}</button>
+      </div>
+      <p id="voice-status" role="status"></p>
+    </div>`;
   }).join('');
   showPanel('settings-panel',t('settings'),`
     ${switches}
@@ -313,6 +327,20 @@ function settingsPanel() {
     </section>` : ''}
     ${primary('close',t('done'),'check')}`);
 }
+
+function previewVoice(button) {
+  if (button.dataset.playing==='true') return audio.stopNarration();
+  audio.narrate(guideKey(),'breath',0,state=>{
+    const playing = state==='playing' || state==='loading';
+    button.dataset.playing = String(playing);
+    button.innerHTML = icon(playing?'pause':'play',16)+t(playing?'stopPreview':'previewVoice');
+    const status = $('#voice-status');
+    if (status) status.textContent = state==='loading' ? t('loadingVoice') : state==='error' ? t('noVoice') : '';
+  });
+}
+panel.addEventListener('close',()=>{
+  if (!session && !panel.open && panel.classList.contains('settings-panel')) audio.stopNarration();
+});
 
 function soundPanel() {
   const options = ['off','forest','rain','sea','bells','music'];
@@ -401,23 +429,35 @@ sounds.addEventListener('close',()=>{
 });
 
 // Countdown time is derived from an absolute deadline so throttled tabs do not drift.
-function quiet() {
+function stopDeviceVoice() {
   if (session?.speaking) {
     window.speechSynthesis?.cancel();
     session.speaking=false;
   }
 }
-function readStep(step) {
-  if (!prefs.voice) return;
+function deviceVoice(step) {
   const voice = localVoice();
-  if (!voice) return;
-  quiet();
-  const speech = new SpeechSynthesisUtterance(`${step.title}. ${step.text}`);
+  if (!voice) return false;
+  const speech = new SpeechSynthesisUtterance(step.text);
   speech.voice=voice;
   speech.lang=voice.lang;
-  speech.rate=0.95;
+  speech.rate=0.87;
   session.speaking=true;
   window.speechSynthesis.speak(speech);
+  return true;
+}
+function readStep(step) {
+  if (!prefs.voice) return;
+  stopDeviceVoice();
+  const current=session;
+  const index=current.step;
+  audio.narrate(guideKey(),current.id,index,state=>{
+    if (session!==current || current.step!==index) return;
+    const note=$('#guide-status');
+    if (!note) return;
+    note.textContent=state==='loading' ? t('loadingVoice') : '';
+    if (state==='error' && !current.paused && !deviceVoice(step)) note.textContent=t('noVoice');
+  });
 }
 async function keepAwake() {
   if (!navigator.wakeLock || document.hidden || wakeLock || !session || session.paused || session.id==='sleep') return;
@@ -452,6 +492,7 @@ function startSession(id, minutes) {
     <div class="player-actions">
       <button data-act="pause" class="primary" autofocus>${icon('pause')}${t('pause')}</button>
       ${soundButton()}
+      <p id="guide-status" role="status"></p>
       <p id="player-error" role="alert"></p>
     </div>
     <div class="stop-check" hidden>
@@ -490,7 +531,7 @@ function setPaused(paused) {
   if (paused) {
     tick();
     if (!session) return;
-    quiet();
+    stopDeviceVoice();
     releaseScreen();
     clearInterval(interval);
   } else {
@@ -498,6 +539,7 @@ function setPaused(paused) {
     interval=setInterval(tick,250);
   }
   session.paused=paused;
+  audio.pauseNarration(paused);
   if (!audio.setPaused(paused)) soundProblem(ambience==='file');
   if (!paused) keepAwake();
   $('#clock-label').textContent=t(paused?'paused':'remaining');
@@ -520,7 +562,8 @@ function confirmExit(show) {
 function cleanUp() {
   clearInterval(interval);
   releaseScreen();
-  quiet();
+  stopDeviceVoice();
+  audio.stopNarration();
   audio.setAmbience('off');
   session=null;
 }
@@ -568,6 +611,7 @@ document.addEventListener('click',e=>{
   switch (act) {
     case 'guide': guidePanel(); break;
     case 'settings': settingsPanel(); break;
+    case 'preview-voice': previewVoice(button); break;
     case 'install':
       if (installPrompt) {
         const request=installPrompt;
@@ -645,8 +689,20 @@ document.addEventListener('change',e=>{
     }
   } else if (el.id==='volume') {
     prefs=store.updateSettings({volume});
+  } else if (el.id==='guide-voice') {
+    prefs=store.updateSettings({speakers:{[lang.code]:el.value}});
+    const preview=$('[data-act=preview-voice]');
+    $('#voice-status').textContent='';
+    if (preview.dataset.playing==='true') {
+      audio.stopNarration();
+      previewVoice(preview);
+    } else if (prefs.voice) audio.loadGuide(guideKey()).catch(()=>{});
   } else if (el.dataset.pref) {
     prefs=store.updateSettings({[el.dataset.pref]:el.checked});
+    if (el.dataset.pref==='voice') {
+      if (prefs.voice) audio.loadGuide(guideKey()).catch(()=>{});
+      else audio.stopNarration();
+    }
     if (el.dataset.pref==='loopFile') audio.setLoop(prefs.loopFile);
     applySettings();
   }
@@ -664,10 +720,6 @@ document.addEventListener('visibilitychange',()=>{
     if (session) { tick(); keepAwake(); }
     else if (!panel.open && !sounds.open && !player.open && !durationDialog.open && route()!=='timer') render();
   }
-});
-window.speechSynthesis?.getVoices();
-window.speechSynthesis?.addEventListener?.('voiceschanged',()=>{
-  if (panel.open && panel.classList.contains('settings-panel')) settingsPanel();
 });
 render();
 if (onlineEdition) {

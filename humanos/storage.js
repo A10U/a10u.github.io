@@ -5,7 +5,8 @@
   const historyKey = 'human-os:history:v1';
   const defaults = {
     sound: true, voice: false, largeText: false, reducedMotion: false,
-    ambience: 'off', volume: 45, loopFile: true
+    ambience: 'off', volume: 45, loopFile: true,
+    speakers: {en:'female', th:'female', zh:'female', ja:'female'}
   };
   const cache = new Map();
   const unsaved = new Set();
@@ -52,7 +53,11 @@
   }
 
   function settingsWith(base, changes) {
-    const result = { ...base };
+    const result = { ...base, speakers: { ...base.speakers } };
+    for (const code of Object.keys(defaults.speakers)) {
+      const choice = changes?.speakers?.[code];
+      if (choice === 'female' || choice === 'male') result.speakers[code] = choice;
+    }
     for (const key of Object.keys(defaults)) {
       if (typeof defaults[key] === 'boolean' && typeof changes?.[key] === 'boolean') result[key] = changes[key];
     }

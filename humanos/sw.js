@@ -2,9 +2,12 @@
 
 const scope = self.registration.scope;
 const prefix = 'human-os|' + scope + '|';
-const cacheName = prefix + 'v5';
+const cacheName = prefix + 'v6';
 const index = new URL('index.html', scope).href;
 const rain = new URL('assets/rain.mp3', scope).href;
+// Cache narration on demand so users only download languages they listen to.
+const guides = new Set(['en','th','zh','ja'].flatMap(code=>[code,code+'-male'])
+  .map(name=>new URL('assets/guide-'+name+'.js',scope).href));
 const files = new Set([
   './', 'styles.css', 'app.webmanifest',
   'practices.js', 'practices-en.js', 'practices-zh.js', 'practices-ja.js',
@@ -39,11 +42,11 @@ self.addEventListener('fetch', event => {
   url.search = '';
   url.hash = '';
   const key = url.href === index ? scope : url.href;
-  if (!files.has(key)) return;
+  if (!files.has(key) && !guides.has(key)) return;
 
   event.respondWith((async () => {
     // The recording is versioned with the app. Play immediately on slow connections.
-    if (key === rain) {
+    if (key === rain || guides.has(key)) {
       const saved = await caches.match(key, { cacheName });
       if (saved) return saved;
     }

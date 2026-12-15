@@ -6,6 +6,9 @@
   let loopFile = true;
   const rainURL = 'assets/rain.mp3';
   let rainBytes;
+  let narration;
+  const guides = window.HumanGuides = Object.create(null);
+  const loading = new Map();
 
   function unlock() {
     try {
@@ -19,6 +22,95 @@
       return true;
     } catch {
       return false;
+    }
+  }
+
+  // The website loads only the selected narrator. The download includes every voice.
+  function loadGuide(code) {
+    if (guides[code]) return Promise.resolve(guides[code]);
+    if (!/^(en|th|zh|ja)(-male)?$/.test(code)) return Promise.reject(new Error('Unknown narrator'));
+    if (!loading.has(code)) {
+      const request = new Promise((resolve,reject) => {
+        const script = document.createElement('script');
+        script.src = 'assets/guide-' + code + '.js';
+        script.onload = script.onerror = () => {
+          script.remove();
+          if (guides[code]) resolve(guides[code]);
+          else reject(new Error('Voice unavailable'));
+        };
+        document.head.append(script);
+      }).finally(() => loading.delete(code));
+      loading.set(code, request);
+    }
+    return loading.get(code);
+  }
+
+  function backgroundVolume() {
+    return narration?.source ? volume * 0.42 : volume;
+  }
+  function mixBackground(fade) {
+    const level = backgroundVolume();
+    if (active?.gain) active.gain.gain.setTargetAtTime(level, ctx.currentTime, fade);
+    else if (active?.media) active.media.volume = level;
+  }
+
+  function startNarration(clip) {
+    if (narration !== clip || clip.paused || !clip.buffer) return;
+    const source = clip.source = ctx.createBufferSource();
+    source.buffer = clip.buffer;
+    source.connect(ctx.destination);
+    source.onended = () => {
+      source.disconnect();
+      if (clip.source !== source || narration !== clip) return;
+      narration = null;
+      mixBackground(0.36);
+      clip.notify('done');
+    };
+    clip.start = ctx.currentTime;
+    source.start(clip.start, clip.offset);
+    mixBackground(0.08);
+    clip.notify('playing');
+  }
+
+  function pauseNarration(paused) {
+    const clip = narration;
+    if (!clip || clip.paused === paused) return;
+    clip.paused = paused;
+    if (!paused) {
+      unlock();
+      startNarration(clip);
+    } else if (clip.source) {
+      clip.offset += Math.max(0, ctx.currentTime - clip.start);
+      clip.source.stop();
+      clip.source = null;
+      mixBackground(0.3);
+    }
+  }
+  function stopNarration() {
+    if (!narration) return;
+    const clip = narration;
+    narration = null;
+    clip.source?.stop();
+    mixBackground(0.3);
+    clip.notify('done');
+  }
+  async function narrate(code, practice, index, notify) {
+    stopNarration();
+    if (!unlock()) return notify('error');
+    const clip = narration = { offset: 0, paused: false, notify };
+    notify('loading');
+    try {
+      const pack = await loadGuide(code);
+      if (clip !== narration) return;
+      const bytes = atob(pack[practice][index]);
+      const data = Uint8Array.from(bytes, c => c.charCodeAt(0));
+      clip.buffer = await ctx.decodeAudioData(data.buffer);
+      startNarration(clip);
+    } catch {
+      if (clip !== narration) return;
+      narration = null;
+      mixBackground(0.3);
+      notify('error');
     }
   }
 
@@ -189,7 +281,7 @@
     const gain = ctx.createGain();
     const now = ctx.currentTime;
     gain.gain.setValueAtTime(0, now);
-    gain.gain.setTargetAtTime(volume, now, fade);
+    gain.gain.setTargetAtTime(backgroundVolume(), now, fade);
     source.connect(gain);
     gain.connect(ctx.destination);
     track.source = source;
@@ -306,7 +398,7 @@
       if (useGain) {
         connect(track, ctx.createMediaElementSource(media), 0.025);
       } else {
-        media.volume = volume;
+        media.volume = backgroundVolume();
       }
       media.src = url;
       playFile(track);
@@ -350,8 +442,7 @@
     if (!Number.isFinite(fraction)) return false;
     volume = Math.max(0, Math.min(1, fraction));
     try {
-      if (active?.gain) active.gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.035);
-      else if (active?.media) active.media.volume = volume;
+      mixBackground(0.035);
       return true;
     } catch {
       return false;
@@ -372,5 +463,8 @@
     }
   }
 
-  window.HumanAudio = Object.freeze({ unlock, setAmbience, setFile, setLoop, setPaused, setVolume, chime });
+  window.HumanAudio = Object.freeze({
+    unlock, setAmbience, setFile, setLoop, setPaused, setVolume, chime,
+    loadGuide, narrate, pauseNarration, stopNarration
+  });
 })();

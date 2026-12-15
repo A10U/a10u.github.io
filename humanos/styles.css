@@ -194,6 +194,17 @@ li p{margin-top:4px;font-size:.94rem}
 .toggle input:checked{background:var(--green)}
 .toggle input:checked::after{transform:translateX(20px)}
 .toggle input:disabled{opacity:.5;cursor:default}
+.voice-setting{border-bottom:1px solid var(--line);padding-bottom:12px}
+.voice-setting .toggle{border-bottom:0;padding-bottom:8px}
+.voice-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.voice-select{position:relative;flex:1 0 9rem}
+.voice-select select{width:100%;appearance:none;border:1px solid #bbd0c5;border-radius:14px;padding:8px 35px 8px 12px;min-height:44px;font-size:1rem;font-weight:600;color:var(--dark);background:white}
+.voice-select .ico{position:absolute;top:50%;right:12px;transform:translateY(-50%);pointer-events:none;color:var(--green)}
+.voice-setting .text-button{flex:1 0 max-content;min-height:44px;font-size:.88rem;background:var(--mint);padding:7px 13px;border-radius:14px}
+.voice-setting .text-button:hover,.voice-setting .text-button[data-playing=true]{color:#fff;background:var(--green)}
+#voice-status,#guide-status{font-size:.86rem;color:var(--dull)}
+#voice-status:not(:empty){margin-top:8px}
+#voice-status:empty,#guide-status:empty{display:none}
 .footnote{font-size:.86rem;text-align:center;margin-top:22px;color:var(--dull)}
 .device-tools{display:grid;justify-items:center;gap:10px;margin-top:10px}
 .device-tools .footnote{margin:0;color:var(--green)}
