@@ -1,6 +1,9 @@
 // Single-color, line-drawn interface icons in a shared 24-unit grid.
 window.icon = (() => {
   const paths = {
+    music:'M9 17V6l12-3v11M9 10l12-3M9 17a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0ZM21 14a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0Z',
+    file:'M3 15V7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 11v6m-3-3h6',
+    edit:'m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1ZM14 6l4 4',
     home: 'M3 10.5 10.7 4a2 2 0 0 1 2.6 0l7.7 6.5v8.3a2 2 0 0 1-2 2h-4.4v-7H9.4v7H5a2 2 0 0 1-2-2Z',
     timer: 'M10 2h4m-2 0v3m7 2 1.5-1.5M12 9v4l3-2m5 2a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z',
     history: 'M3 5v5h5M3.4 10a9 9 0 1 1 1.5 7.5M12 7v5l3.5 2',

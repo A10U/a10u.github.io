@@ -11,6 +11,9 @@ const audio = window.HumanAudio;
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const main = $('#main'), panel = $('#panel'), player = $('#player'), sounds = $('#sound-panel');
+const durationDialog = $('#duration-panel');
+const presets = [1, 3, 5, 10, 15, 30];
+const maxMinutes = 24 * 60;
 const languageKey = 'human-os:language';
 const onlineEdition = ['https:','http:'].includes(location.protocol) && !!document.querySelector('link[rel=manifest]');
 let installPrompt = null, cached = false;
@@ -18,7 +21,10 @@ let lang = languages[0];
 try { lang = languages.find(l => l.code === localStorage.getItem(languageKey)) || lang; } catch {}
 let prefs = store.getSettings();
 let quickMinutes = 3, timerMinutes = 5, detailMinutes;
-let ambience = 'off', volume = 45;
+let ambience = prefs.ambience, volume = prefs.volume;
+let audioFile = null;
+audio.setVolume(volume / 100);
+audio.setLoop(prefs.loopFile);
 let session = null, interval, wakeLock;
 const t = (key, n) => window.HUMAN_LABELS[key][languages.indexOf(lang)].replace('{n}', n);
 const mins = n => t('minute', n);
@@ -33,9 +39,13 @@ const dismiss = () => iconButton('close','x',t('close'),'dismiss');
 const primary = (action, label, symbol='play') =>
   `<button class="primary" data-act="${action}">${symbol ? icon(symbol,20) : ''}${label}</button>`;
 const clipTime = n => String(n).padStart(2, '0');
-const formatTime = n => clipTime(Math.floor(n / 60)) + ':' + clipTime(n % 60);
+function formatTime(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const mmss = clipTime(Math.floor(seconds / 60) % 60) + ':' + clipTime(seconds % 60);
+  return h ? clipTime(h) + ':' + mmss : mmss;
+}
 const soundText = () => t(ambience === 'off' ? 'sounds' : ambience);
-const soundButton = () => `<button class="sound-button" data-act="sounds" aria-haspopup="dialog" data-on="${ambience!=='off'}">
+const soundButton = () => `<button class="sound-button" data-act="sounds" aria-haspopup="dialog" aria-label="${t('sounds')} · ${t(ambience)}" data-on="${ambience!=='off'}">
   ${icon('wave',19)}<span>${soundText()}</span></button>`;
 
 function languagePicker() {
@@ -73,7 +83,7 @@ function homeView() {
       <div class="hero-actions">
         ${primary('quick',t('start'))}
         <label class="quick-time">${icon('clock',19)}<span>${mins(quickMinutes)}</span>${icon('down',16)}
-          <select aria-label="${t('duration')}" id="quick-time">${[1,3,5,10,15].map(n=>`<option value="${n}" ${quickMinutes===n?'selected':''}>${mins(n)}</option>`).join('')}</select>
+          <select aria-label="${t('duration')}" id="quick-time">${quickOptions()}</select>
         </label>
       </div>
     </div>
@@ -141,9 +151,81 @@ function historyView() {
   </div>`;
 }
 
-function timeChips(action, list, selected) {
-  return `<div class="chips">${list.map(n =>
-    `<button data-act="${action}" data-min="${n}" aria-pressed="${selected===n}">${mins(n)}</button>`).join('')}</div>`;
+function quickOptions() {
+  const choices = [...new Set([...presets,quickMinutes])].sort((a,b)=>a-b);
+  return choices.map(n=>`<option value="${n}" ${quickMinutes===n?'selected':''}>${mins(n)}</option>`).join('') +
+    `<option value="custom">${t('customTime')}…</option>`;
+}
+
+function customLabel(minutes) {
+  return presets.includes(minutes) ? t('customTime') : t('customTime') + ' · ' + mins(minutes);
+}
+
+function timeChips(action, selected) {
+  return `<div class="chips">${presets.map(n =>
+    `<button data-act="${action}" data-min="${n}" aria-pressed="${selected===n}">${mins(n)}</button>`).join('')}
+    <button data-act="custom" data-for="${action}" aria-haspopup="dialog" aria-pressed="${!presets.includes(selected)}">
+      ${icon('edit',16)}<span>${customLabel(selected)}</span>
+    </button>
+  </div>`;
+}
+
+function markDuration(action, minutes) {
+  $$(`[data-act="${action}"]`).forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.min)===minutes));
+  const custom = $(`[data-act="custom"][data-for="${action}"]`);
+  custom.setAttribute('aria-pressed',!presets.includes(minutes));
+  custom.querySelector('span').textContent = customLabel(minutes);
+}
+
+function applyDuration(target, minutes) {
+  if (target === 'preset') return updateTimerMinutes(minutes);
+  if (target === 'duration') {
+    detailMinutes = minutes;
+    markDuration(target,minutes);
+    return;
+  }
+  quickMinutes = minutes;
+  $('#quick-time').innerHTML = quickOptions();
+  $('.quick-time span').textContent = mins(minutes);
+}
+
+function customDuration(target) {
+  const current = target === 'quick' ? quickMinutes : target === 'duration' ? detailMinutes : timerMinutes;
+  durationDialog.innerHTML = `${dismiss()}<h2 id="duration-heading">${t('customTime')}</h2>
+    <form novalidate>
+      <label class="manual-time">
+        <input autofocus id="custom-minutes" inputmode="numeric" autocomplete="off" value="${current}" aria-describedby="time-help">
+        <span>${t('minutesLabel')}</span>
+      </label>
+      <p id="time-help">${t('timeHelp')}</p>
+      <output aria-live="polite" for="custom-minutes">${formatTime(current*60)}</output>
+      <div class="pair">
+        <button type="button" class="secondary" data-act="close">${t('cancel')}</button>
+        <button type="submit" class="primary">${t('applyTime')}</button>
+      </div>
+    </form>`;
+  const input = $('#custom-minutes');
+  const form = durationDialog.querySelector('form');
+  function validate() {
+    const raw = input.value.trim().normalize('NFKC').replace(/[๐-๙]/g,d=>String(d.charCodeAt(0)-0x0e50));
+    const value = /^[0-9]+$/.test(raw) ? Number(raw) : 0;
+    const valid = value >= 1 && value <= maxMinutes;
+    input.setAttribute('aria-invalid',!valid);
+    form.querySelector('output').textContent = valid ? formatTime(value*60) : '—';
+    form.querySelector('[type=submit]').disabled = !valid;
+    return valid ? value : null;
+  }
+  input.oninput = validate;
+  form.onsubmit = e=>{
+    e.preventDefault();
+    const n = validate();
+    if (!n) return input.focus();
+    applyDuration(target,n);
+    durationDialog.close();
+  };
+  durationDialog.showModal();
+  input.focus();
+  input.select();
 }
 
 function timerView() {
@@ -156,21 +238,23 @@ function timerView() {
         <output id="timer-value" aria-live="polite"></output>
         ${iconButton('more','plus',t('more'))}
       </div>
-      <input type="range" min="1" max="60" step="1" aria-label="${t('duration')}" id="timer-range">
-      ${timeChips('preset',[1,5,10,15,30],timerMinutes)}
+      <input type="range" min="1" max="120" step="1" aria-label="${t('duration')}" id="timer-range">
+      ${timeChips('preset',timerMinutes)}
       ${primary('start-timer',t('setTimer'))}
       ${soundButton()}
     </div></section>`;
 }
 
 function updateTimerMinutes(n) {
-  timerMinutes = Math.max(1,Math.min(60,n));
+  timerMinutes = Math.max(1,Math.min(maxMinutes,n));
   $('#timer-value').textContent = formatTime(timerMinutes*60);
+  $('#timer-value').classList.toggle('long-time',timerMinutes>=60);
+  if (timerMinutes>Number($('#timer-range').max)) $('#timer-range').max=timerMinutes;
   $('#timer-range').value = timerMinutes;
   $('#timer-range').setAttribute('aria-valuetext',mins(timerMinutes));
   $('[data-act=less]').disabled = timerMinutes===1;
-  $('[data-act=more]').disabled = timerMinutes===60;
-  $$('[data-act=preset]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.min)===timerMinutes));
+  $('[data-act=more]').disabled = timerMinutes===maxMinutes;
+  markDuration('preset',timerMinutes);
 }
 
 
@@ -193,7 +277,7 @@ function practicePanel(id) {
     </details>
     <div class="tip">${icon('leaf',19)}<p>${p.tip}</p></div>
     <div class="duration-line"><strong>${t('duration')}</strong>${soundButton()}</div>
-    ${timeChips('duration',[1,3,5,10],detailMinutes)}
+    ${timeChips('duration',detailMinutes)}
     <button class="primary full" data-act="start" data-id="${id}">${icon('play')}${t('start')}</button>`);
 }
 
@@ -231,29 +315,90 @@ function settingsPanel() {
 }
 
 function soundPanel() {
+  const options = ['off','forest','rain','sea','bells','music'];
+  const symbols = {off:'mute',bells:'bell'};
   sounds.innerHTML = `${dismiss()}<h2 id="sound-heading">${t('sounds')}</h2>
-    <div class="sound-options">${['off','forest','rain','sea'].map(m=>`
-      <button data-act="ambience" data-mode="${m}" aria-pressed="${m===ambience}">
-      ${icon(m==='off'?'mute':m,24)}${t(m)}</button>`).join('')}</div>
+    <p class="listen">${t(session?'switchSound':'listen')}</p>
+    <div class="sound-options">${options.map(m=>`
+      <button data-act="ambience" data-mode="${m}">
+        ${icon(symbols[m]||m,23)}<span>${t(m)}</span>
+      </button>`).join('')}
+    </div>
+    <div class="own-sound">
+      <input hidden id="sound-file" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" aria-label="${t('chooseFile')}">
+      <button class="file-choice" data-mode="file" data-act="file">
+        ${icon('file',22)}<span id="file-title"></span>
+      </button>
+      <p class="file-hint">${t('fileHelp')}</p>
+      <div class="file-controls" hidden>
+        <button class="text-button" data-act="replace-file">${icon('edit',16)}${t('changeFile')}</button>
+        <button class="text-button" data-act="forget-file">${icon('x',16)}${t('removeFile')}</button>
+      </div>
+      <label class="toggle loop-file" hidden>
+        <span>${t('loopFile')}</span>
+        <input type="checkbox" role="switch" data-pref="loopFile" ${prefs.loopFile?'checked':''}>
+      </label>
+    </div>
+    <p role="alert" id="audio-error"></p>
     <label class="volume">${icon('sound',20)}
       <input aria-label="${t('volume')}" id="volume" type="range" value="${volume}" min="0" max="100">
-      <output>${volume}%</output></label>
-    <p role="alert" id="audio-error"></p>
+      <output for="volume">${volume}%</output></label>
     ${primary('close',t('done'),'check')}`;
+  refreshSound();
   sounds.showModal();
+  sounds.scrollTop=0;
 }
-function setAmbience(mode) {
-  if (!audio.setAmbience(mode)) {
-    if ($('#audio-error')) $('#audio-error').textContent=t('noAudio');
-    return;
+
+function refreshSound() {
+  if ($('#file-title')) {
+    // User-provided filenames are displayed as text, never HTML.
+    $('#file-title').textContent=audioFile ? audioFile.name : t('chooseFile');
+    $('.file-hint').hidden=!!audioFile;
+    $('.file-controls').hidden=!audioFile;
+    $('.loop-file').hidden=ambience!=='file';
   }
-  ambience = mode;
-  $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===ambience));
   $$('.sound-button').forEach(b=>{
-    b.dataset.on = mode!=='off';
+    b.dataset.on = ambience!=='off';
     b.querySelector('span').textContent=soundText();
+    b.setAttribute('aria-label', t('sounds')+' · '+t(ambience));
   });
 }
+
+function soundProblem(file) {
+  audio.setAmbience('off');
+  ambience='off';
+  if (file) audioFile=null;
+  prefs=store.updateSettings({ambience:'off'});
+  refreshSound();
+  if (sounds.open) $('#audio-error').textContent=t(file?'fileError':'noAudio');
+  else if (session && $('#player-error')) $('#player-error').textContent=t(file?'fileError':'noAudio');
+}
+
+function playSound(mode) {
+  if ($('#audio-error')) $('#audio-error').textContent='';
+  if ($('#player-error')) $('#player-error').textContent='';
+  const success = mode==='file' ? audio.setFile(audioFile) : audio.setAmbience(mode);
+  if (!success) {
+    soundProblem(mode==='file');
+    return false;
+  }
+  return true;
+}
+
+function selectSound(mode) {
+  if (!playSound(mode)) return;
+  ambience=mode;
+  // Only the built-in sound ID and settings persist. A local file lives in this tab.
+  prefs=store.updateSettings({ambience:mode==='file'?'off':mode});
+  refreshSound();
+}
+
+window.addEventListener('human-audio-error',()=>soundProblem(true));
+sounds.addEventListener('close',()=>{
+  if (!session) audio.setAmbience('off');
+  else if (session.paused) audio.setPaused(true);
+});
 
 // Countdown time is derived from an absolute deadline so throttled tabs do not drift.
 function quiet() {
@@ -307,6 +452,7 @@ function startSession(id, minutes) {
     <div class="player-actions">
       <button data-act="pause" class="primary" autofocus>${icon('pause')}${t('pause')}</button>
       ${soundButton()}
+      <p id="player-error" role="alert"></p>
     </div>
     <div class="stop-check" hidden>
       <h3>${t('leave')}</h3><p>${t('leaveInfo')}</p>
@@ -314,6 +460,7 @@ function startSession(id, minutes) {
     </div>`;
   if (!player.open) player.showModal();
   player.scrollTop=0;
+  playSound(ambience);
   tick();
   clearInterval(interval);
   interval=setInterval(tick,250);
@@ -326,6 +473,7 @@ function tick() {
   s.remaining=Math.max(0, Math.min(s.ms, s.deadline-Date.now()));
   if (s.remaining<=0) return finishSession();
   const time = formatTime(Math.ceil(s.remaining/1000));
+  $('#remaining').classList.toggle('long-time',time.length>5);
   if ($('#remaining').textContent!==time) $('#remaining').textContent=time;
   $('#progress').style.strokeDashoffset=1-s.remaining/s.ms;
   const index = s.practice ? Math.min(3,Math.floor((1-s.remaining/s.ms)*4)) : 0;
@@ -350,6 +498,7 @@ function setPaused(paused) {
     interval=setInterval(tick,250);
   }
   session.paused=paused;
+  if (!audio.setPaused(paused)) soundProblem(ambience==='file');
   if (!paused) keepAwake();
   $('#clock-label').textContent=t(paused?'paused':'remaining');
   player.classList.toggle('paused',paused);
@@ -372,7 +521,7 @@ function cleanUp() {
   clearInterval(interval);
   releaseScreen();
   quiet();
-  setAmbience('off');
+  audio.setAmbience('off');
   session=null;
 }
 
@@ -403,7 +552,7 @@ function closeDialog(d) {
     d.close();
   }
 }
-[panel,player,sounds].forEach(d=>{
+[panel,player,sounds,durationDialog].forEach(d=>{
   d.addEventListener('cancel', e=>{e.preventDefault();closeDialog(d);});
   d.addEventListener('click', e=>{
     if (e.target!==d) return;
@@ -429,16 +578,28 @@ document.addEventListener('click',e=>{
       break;
     case 'practice': practicePanel(id); break;
     case 'sounds': soundPanel(); break;
-    case 'ambience': setAmbience(mode); break;
-    case 'duration':
-      detailMinutes=Number(min);
-      $$('[data-act=duration]').forEach(b=>b.setAttribute('aria-pressed',b===button));
+    case 'ambience': selectSound(mode); break;
+    case 'file':
+    case 'replace-file':
+      if (act==='file' && audioFile) selectSound('file');
+      else {
+        // Unlock during the tap, before the system picker takes focus.
+        audio.unlock();
+        $('#sound-file').click();
+      }
       break;
+    case 'forget-file':
+      if (ambience==='file') selectSound('off');
+      audioFile=null;
+      refreshSound();
+      break;
+    case 'custom': customDuration(button.dataset.for); break;
+    case 'duration':
+    case 'preset': applyDuration(act,Number(min)); break;
     case 'quick': startSession('breath',quickMinutes); break;
     case 'start': startSession(id,detailMinutes); break;
     case 'less': updateTimerMinutes(timerMinutes-1); break;
     case 'more': updateTimerMinutes(timerMinutes+1); break;
-    case 'preset': updateTimerMinutes(Number(min)); break;
     case 'start-timer': startSession('timer',timerMinutes); break;
     case 'repeat': startSession(id,Number(min)); break;
     case 'pause': setPaused(!session.paused); break;
@@ -471,14 +632,28 @@ document.addEventListener('change',e=>{
     render();
     $('[data-lang]').focus({preventScroll:true});
   } else if (el.id==='quick-time') {
-    quickMinutes=Number(el.value);
-    $('.quick-time span').textContent=mins(quickMinutes);
+    if (el.value==='custom') {
+      el.value=String(quickMinutes);
+      customDuration('quick');
+    } else applyDuration('quick',Number(el.value));
+  } else if (el.id==='sound-file') {
+    const file=el.files[0];
+    el.value='';
+    if (file && sounds.open) {
+      audioFile=file;
+      selectSound('file');
+    }
+  } else if (el.id==='volume') {
+    prefs=store.updateSettings({volume});
   } else if (el.dataset.pref) {
     prefs=store.updateSettings({[el.dataset.pref]:el.checked});
+    if (el.dataset.pref==='loopFile') audio.setLoop(prefs.loopFile);
     applySettings();
   }
 });
 window.addEventListener('hashchange',()=>{
+  if (durationDialog.open) durationDialog.close();
+  if (sounds.open && !session) sounds.close();
   if (panel.open) panel.close();
   render();
   window.scrollTo(0,0);
@@ -487,7 +662,7 @@ window.addEventListener('storage',()=>{ if (!session && !panel.open) render(); }
 document.addEventListener('visibilitychange',()=>{
   if (!document.hidden) {
     if (session) { tick(); keepAwake(); }
-    else if (!panel.open && !sounds.open && !player.open && route()!=='timer') render();
+    else if (!panel.open && !sounds.open && !player.open && !durationDialog.open && route()!=='timer') render();
   }
 });
 window.speechSynthesis?.getVoices();

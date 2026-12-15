@@ -3,6 +3,7 @@
 
   let ctx, active;
   let volume = 0.45;
+  let loopFile = true;
 
   function unlock() {
     try {
@@ -23,30 +24,101 @@
   function soundscape(mode) {
     const rate = 22050;
     const length = 18 * rate;
+    const blend = mode === 'forest' ? 0 : rate / 10;
     const buffer = ctx.createBuffer(2, length, rate);
     for (let channel = 0; channel < 2; channel++) {
       const samples = buffer.getChannelData(channel);
-      let low = 0, mid = 0, high = 0, drop = 0, swell = 0;
-      for (let i = 0; i < length; i++) {
+      let low = 0, mid = 0, high = 0, soft = 0, drop = 0, patter = 0, swell = 0;
+      for (let i = -blend; i < length; i++) {
         const noise = Math.random() * 2 - 1;
         low += 0.034 * (noise - low);
         mid += 0.21 * (noise - mid);
         high += 0.70 * (noise - high);
+        soft += 0.32 * (high - soft);
+        let sample;
         if (mode === 'rain') {
-          drop = Math.random() < 0.004 ? Math.random() ** 2 : drop * 0.992;
-          samples[i] = low * 0.14 + mid * 0.05 + high * 0.07 + (high - mid) * drop * 0.26;
+          drop = Math.random() < 0.0018 ? Math.random() ** 2 : drop * 0.9954;
+          patter += 0.024 * (drop - patter);
+          sample = low * 0.10 + mid * 0.045 + soft * 0.023 + (soft - low) * patter * 0.19;
         } else {
           if (i % 32 === 0) {
             const phase = 2 * Math.PI * i / length;
             swell = 0.5 + 0.5 * Math.sin(phase * 2 + 0.55 * Math.sin(phase * 3) + channel * 0.22);
           }
-          samples[i] = mode === 'sea'
-            ? low * (0.29 + 0.22 * swell) + mid * 0.06 + high * (0.008 + 0.07 * swell ** 3)
+          sample = mode === 'sea'
+            ? low * (0.11 + 0.13 * swell) + mid * 0.022 + soft * (0.002 + 0.030 * swell ** 3)
             : low * (0.23 + 0.17 * swell) + mid * 0.035 + high * 0.006;
         }
-        samples[i] *= Math.min(1, i / 80, (length - i - 1) / 80);
+        // Blend the last 100 ms into the continuous lead-in to frame zero.
+        if (!blend) samples[i] = sample * Math.min(1, i / 80, (length - i - 1) / 80);
+        else if (i < 0) samples[length + i] = sample;
+        else if (i < length - blend) samples[i] = sample;
+        else {
+          const angle = (i - length + blend) * Math.PI / (2 * blend);
+          samples[i] = sample * Math.cos(angle) + samples[i] * Math.sin(angle);
+        }
       }
     }
+    return buffer;
+  }
+
+  // Bake the score so background tabs can play without JS scheduling timers.
+  function instrumental(mode) {
+    const rate = 12000;
+    const buffer = ctx.createBuffer(1, 96 * rate, rate);
+    const samples = buffer.getChannelData(0);
+    // A damped sine resonator with a rounded attack and a tail across the loop.
+    function partial(at, hz, level, seconds, attack) {
+      const total = Math.round(seconds * rate);
+      const rise = Math.round(attack * rate);
+      const omega = 2 * Math.PI * hz / rate;
+      const decay = Math.exp(-7 / total);
+      const a = 2 * decay * Math.cos(omega), b = decay * decay;
+      let i = Math.round(at * rate), x = 0, y = Math.sin(omega) * level;
+      for (let n = 0; n < total; n++) {
+        if (i === samples.length) i = 0;
+        samples[i++] += x * Math.min(1, n / rise, (total - n) / 300);
+        const next = a * y - b * x;
+        x = y;
+        y = next;
+      }
+    }
+
+    const pitch = midi => 440 * 2 ** ((midi - 69) / 12);
+    if (mode === 'bells') {
+      const strikes = [[0.5, 57], [14, 64], [29, 62], [42, 57], [59, 59], [71, 66], [83, 62]];
+      for (const [at, key] of strikes) {
+        const hz = pitch(key);
+        partial(at, hz, 0.055, 24, 0.055);
+        partial(at, hz + 0.49, 0.019, 20, 0.075);
+        partial(at, hz * 2.018, 0.015, 12, 0.028);
+        partial(at, hz * 3.095, 0.005, 6, 0.024);
+      }
+      return buffer;
+    }
+
+    // Six-second phrases. A low open fifth supports an answering harp line.
+    const bass = [50, 47, 43, 45, 50, 47, 43, 45, 47, 43, 50, 45, 43, 47, 45, 50];
+    const melody = [
+      [66, 69, 76, 74], [71, 69, 66], [67, 71, 74, 71], [69, 64],
+      [62, 66, 69, 74], [78, 76, 74], [71, 67, 62, 71], [69, 76, 73],
+      [71, 74, 78], [79, 78, 74, 71], [69, 66, 64, 62], [64, 69],
+      [71, 74, 79, 78], [74, 71, 66], [64, 69, 73, 76], [74, 69, 66]
+    ];
+    function pluck(at, key, level) {
+      const hz = pitch(key);
+      partial(at, hz, level, 6.8, 0.026);
+      partial(at, hz * 1.002, level * 0.19, 5.9, 0.05);
+      partial(at, hz * 2.001, level * 0.23, 3.4, 0.019);
+      partial(at, hz * 3.004, level * 0.065, 1.9, 0.013);
+    }
+    melody.forEach((line, bar) => {
+      const at = bar * 6;
+      pluck(at, bass[bar], 0.032);
+      pluck(at + 1.5, bass[bar] + 7, 0.019);
+      const beats = bar % 2 ? [0.4, 2.25, 4.52, 5.24] : [0.75, 1.87, 3.02, 4.5];
+      line.forEach((key, j) => pluck(at + beats[j], key, [0.035, 0.025, 0.032, 0.023][j]));
+    });
     return buffer;
   }
 
@@ -66,7 +138,7 @@
   }
 
   function birds(track) {
-    if (track !== active || ctx.state === 'closed') return;
+    if (track !== active || track.paused || ctx.state === 'closed') return;
     track.timer = setTimeout(() => birds(track), 11000 + Math.random() * 16000);
     if (ctx.state !== 'running') return;
     const pitch = 1700 + Math.random() * 650;
@@ -76,36 +148,152 @@
     if (Math.random() > 0.5) tone(track.gain, now + 0.42, pitch, 0.22, 0.014, 1.35);
   }
 
+  function connect(track, source, fade) {
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.setTargetAtTime(volume, now, fade);
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    track.source = source;
+    track.gain = gain;
+  }
+
+  function startBuffer(track) {
+    const source = ctx.createBufferSource();
+    source.buffer = track.buffer;
+    source.loop = true;
+    connect(track, source, track.offset ? 0.04 : 0.24);
+    const gain = track.gain;
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    track.start = ctx.currentTime;
+    source.start(track.start, track.offset);
+    if (track.mode === 'forest') track.timer = setTimeout(() => birds(track), 2400);
+  }
+
+  function pauseBuffer(track) {
+    clearTimeout(track.timer);
+    const { source, gain } = track;
+    if (!source) return;
+    track.source = track.gain = null;
+    const now = ctx.currentTime;
+    track.offset = (track.offset + now - track.start) % track.buffer.duration;
+    if (ctx.state === 'running') {
+      gain.gain.setTargetAtTime(0, now, 0.018);
+      source.stop(now + 0.14);
+    } else {
+      source.disconnect();
+      gain.disconnect();
+      if (ctx.state !== 'closed') source.stop();
+    }
+  }
+
   function stop() {
-    if (!active) return;
-    const { source, gain, timer } = active;
+    const track = active;
     active = null;
-    clearTimeout(timer);
-    if (ctx.state === 'closed') return;
-    gain.gain.setTargetAtTime(0, ctx.currentTime, 0.10);
-    source.stop(ctx.currentTime + 0.8);
+    if (!track) return;
+    if (!track.media) {
+      pauseBuffer(track);
+      track.buffer = null;
+      return;
+    }
+    const { media, url } = track;
+    media.onerror = null;
+    track.media = track.url = null;
+    try {
+      media.pause();
+      track.source?.disconnect();
+      track.gain?.disconnect();
+      track.source = track.gain = null;
+      media.removeAttribute('src');
+      media.load();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   function setAmbience(mode) {
     try {
       if (mode === 'off') { stop(); return true; }
-      if (!['rain', 'forest', 'sea'].includes(mode) || !unlock()) return false;
-      if (active?.mode === mode && active.source.context === ctx) return true;
-      const source = ctx.createBufferSource();
-      const gain = ctx.createGain();
-      source.buffer = soundscape(mode);
-      source.loop = true;
-      source.connect(gain);
-      gain.connect(ctx.destination);
-      source.onended = () => { source.disconnect(); gain.disconnect(); };
+      if (!['rain', 'forest', 'sea', 'bells', 'music'].includes(mode) || !unlock()) return false;
+      if (active?.mode === mode) return setPaused(false);
+      const buffer = mode === 'bells' || mode === 'music' ? instrumental(mode) : soundscape(mode);
       stop();
-      gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.28);
-      source.start();
-      const track = active = { mode, source, gain };
-      if (mode === 'forest') track.timer = setTimeout(() => birds(track), 2400);
+      active = { mode, buffer, offset: 0, paused: false };
+      startBuffer(active);
       return true;
     } catch {
+      stop();
+      return false;
+    }
+  }
+
+  function mediaError(track) {
+    if (active !== track) return;
+    stop();
+    window.dispatchEvent(new Event('human-audio-error'));
+  }
+
+  function playFile(track) {
+    const run = ++track.run;
+    track.media.play()?.catch(() => {
+      // A pause can reject an earlier pending play, even after another resume.
+      if (track.run === run && !track.paused) mediaError(track);
+    });
+  }
+
+  function setFile(file) {
+    if (!file?.size || !window.Audio || !window.URL?.createObjectURL) return false;
+    try {
+      const media = new window.Audio();
+      stop();
+      const useGain = unlock() && ctx.createMediaElementSource;
+      const url = URL.createObjectURL(file);
+      const track = active = { media, url, paused: false, run: 0 };
+      media.loop = loopFile;
+      media.preload = 'metadata';
+      media.onerror = () => mediaError(track);
+      // The element streams a local blob. A gain node also works on iOS,
+      // where the element's own volume control may be read-only.
+      if (useGain) {
+        connect(track, ctx.createMediaElementSource(media), 0.025);
+      } else {
+        media.volume = volume;
+      }
+      media.src = url;
+      playFile(track);
+      return true;
+    } catch {
+      stop();
+      return false;
+    }
+  }
+
+  function setLoop(enabled) {
+    loopFile = !!enabled;
+    if (active?.media) active.media.loop = loopFile;
+    return true;
+  }
+
+  function setPaused(paused) {
+    const track = active;
+    if (!track || track.paused === !!paused) return true;
+    try {
+      track.paused = !!paused;
+      if (track.media) {
+        if (paused) track.media.pause();
+        else if (!track.media.ended) {
+          if (track.gain && (!unlock() || active !== track)) return false;
+          playFile(track);
+        }
+      } else if (paused) pauseBuffer(track);
+      else {
+        if (!unlock() || active !== track) return false;
+        startBuffer(track);
+      }
+      return true;
+    } catch {
+      stop();
       return false;
     }
   }
@@ -114,7 +302,8 @@
     if (!Number.isFinite(fraction)) return false;
     volume = Math.max(0, Math.min(1, fraction));
     try {
-      if (active) active.gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.035);
+      if (active?.gain) active.gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.035);
+      else if (active?.media) active.media.volume = volume;
       return true;
     } catch {
       return false;
@@ -135,5 +324,5 @@
     }
   }
 
-  window.HumanAudio = Object.freeze({ unlock, setAmbience, setVolume, chime });
+  window.HumanAudio = Object.freeze({ unlock, setAmbience, setFile, setLoop, setPaused, setVolume, chime });
 })();

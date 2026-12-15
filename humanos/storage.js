@@ -3,7 +3,10 @@
 
   const settingsKey = 'human-os:settings:v1';
   const historyKey = 'human-os:history:v1';
-  const defaults = { sound: true, voice: false, largeText: false, reducedMotion: false };
+  const defaults = {
+    sound: true, voice: false, largeText: false, reducedMotion: false,
+    ambience: 'off', volume: 45, loopFile: true
+  };
   const cache = new Map();
   const unsaved = new Set();
   let storage;
@@ -51,8 +54,10 @@
   function settingsWith(base, changes) {
     const result = { ...base };
     for (const key of Object.keys(defaults)) {
-      if (typeof changes?.[key] === 'boolean') result[key] = changes[key];
+      if (typeof defaults[key] === 'boolean' && typeof changes?.[key] === 'boolean') result[key] = changes[key];
     }
+    if (['off','forest','rain','sea','bells','music'].includes(changes?.ambience)) result.ambience = changes.ambience;
+    if (Number.isInteger(changes?.volume) && changes.volume >= 0 && changes.volume <= 100) result.volume = changes.volume;
     return result;
   }
 

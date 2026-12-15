@@ -87,7 +87,7 @@ main{padding:30px 0 44px}
 .hero h1{font-size:clamp(2.5rem,4.25vw,3.7rem);letter-spacing:-.037em;word-spacing:.028em;line-height:1.13;margin:18px 0 12px;color:#183c30;font-weight:760}
 .hero h1:lang(th){letter-spacing:-.035em;line-height:1.4;margin:12px 0 4px}
 .hero p{text-wrap:balance;font-size:clamp(1rem,1.26vw,1.14rem);font-weight:500;color:#435349;letter-spacing:-.004em}
-.hero-actions{display:flex;align-items:center;gap:14px;margin-top:30px}
+.hero-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-top:30px}
 .primary,.secondary,.danger{padding:0 27px;min-height:52px;gap:10px;border-radius:50px;font-weight:720;font-size:1rem;letter-spacing:-.015em}
 .primary{background:var(--green);color:white;box-shadow:0 3px 6px #1d543710}
 .primary:hover{background:var(--dark);box-shadow:0 5px 18px #164a3520}
@@ -183,11 +183,20 @@ li p{margin-top:4px;font-size:.94rem}
 .tip .ico{margin-top:2px}
 .duration-line{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:16px 0 8px}
 .duration-line .sound-button{min-height:39px}
-.chips{display:flex;align-items:stretch;gap:8px}
-.chips button,.sound-options button{background:#fff;border:1px solid #d5dfd8;color:#456056;font-size:.92rem;font-weight:650}
-.chips button{flex:1;min-height:44px;padding:6px 3px;border-radius:12px;white-space:nowrap}
-.chips [aria-pressed=true],.sound-options [aria-pressed=true]{background:var(--mint);color:var(--dark);border-color:var(--green);box-shadow:inset 0 0 0 .45px var(--green)}
-.chips button:hover,.sound-options button:hover{border-color:#447c5e}
+.chips{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.large .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
+.chips button,.sound-options button,.file-choice{background:#fff;border:1px solid #d5dfd8;color:#456056;font-size:.9rem;font-weight:650}
+.chips button{min-height:44px;padding:6px 3px;border-radius:12px}
+.chips [data-act=custom]{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--green)}
+.chips [aria-pressed=true],#sound-panel [aria-pressed=true]{background:var(--mint);color:var(--dark);border:1px solid var(--green);box-shadow:inset 0 0 0 .45px var(--green)}
+.chips button:hover,.sound-options button:hover,.file-choice:hover{border-color:#447c5e}
+#duration-panel{width:min(92%,410px)}
+.manual-time{display:flex;align-items:center;justify-content:center;gap:12px;color:var(--green);font-weight:650}
+#custom-minutes{background:white;border:1px solid #bad0c1;border-radius:15px;padding:7px 12px;width:5.4em;text-align:center;font-size:1.85rem;font-variant-numeric:tabular-nums;cursor:text}
+#time-help{text-align:center;margin-top:12px;font-size:.92rem}
+#custom-minutes[aria-invalid=true]{border-color:#a54a33}
+#duration-panel:has([aria-invalid=true]) #time-help{color:#983e29}
+#duration-panel output{display:block;text-align:center;font-size:1.32rem;font-weight:700;font-variant-numeric:tabular-nums;color:var(--green);margin-top:8px}
 .toggle,.volume{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .toggle{min-height:64px;padding:15px 0;border-bottom:1px solid var(--line);cursor:pointer;font-weight:650}
 .toggle small{display:block;color:var(--dull);font-weight:480;font-size:.86rem;line-height:1.5;margin-top:4px}
@@ -200,8 +209,20 @@ li p{margin-top:4px;font-size:.94rem}
 .device-tools{display:grid;justify-items:center;gap:10px;margin-top:10px}
 .device-tools .footnote{margin:0;color:var(--green)}
 .device-tools+.primary{margin-top:12px}
-.sound-options{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.sound-options button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;padding:15px 5px;border-radius:18px}
+#sound-panel h2{margin-bottom:6px}
+.listen,.file-hint{font-size:.9rem;line-height:1.55;color:var(--dull)}
+.listen{margin-bottom:17px}
+.sound-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.sound-options button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:12px 4px;border-radius:16px;line-height:1.35}
+.sound-options .ico,.file-choice .ico{color:var(--green)}
+.file-choice{display:flex;align-items:center;justify-content:center;gap:10px;border:1px dashed #91b09c;border-radius:16px;width:100%;min-height:52px;margin-top:10px;padding:10px 16px;color:var(--green)}
+#file-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-hint{text-align:center;margin:9px auto 0;max-width:38ch;font-size:.84rem}
+.file-controls{display:flex;flex-wrap:wrap;justify-content:space-evenly;gap:0 14px}
+.file-controls button{font-size:.85rem}
+.toggle.loop-file{min-height:46px;padding:9px 0 13px;font-size:.93rem}
+#audio-error,#player-error{color:#983e29;font-size:.9rem;text-align:center;margin-top:8px}
+#audio-error:empty,#player-error:empty{display:none}
 .volume{margin:17px 0 0;color:var(--green)}
 .volume input{width:100%;min-width:0}
 .volume output{width:50px;text-align:right;font-weight:600;font-size:.9rem}
@@ -219,6 +240,7 @@ input[type=range]{display:block;margin:0;min-height:38px}
 @keyframes swell{0%,100%{transform:scale(.88)}45%{transform:scale(1.02)}}
 .circle svg{position:absolute;inset:0;transform:rotate(-90deg);fill:none;stroke-width:3;width:100%}
 .circle time,#timer-value{font-size:clamp(2.2rem,6vh,3rem);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.04em;line-height:1.2;color:var(--dark)}
+.circle time.long-time{font-size:clamp(25px,4.7vh,36px)}
 .circle span{font-size:.9rem;font-weight:570}
 #instruction{min-height:148px;margin-bottom:20px}
 #instruction:has(>p:only-child){min-height:0}
@@ -241,6 +263,7 @@ input[type=range]{display:block;margin:0;min-height:38px}
 .time-picker{display:flex;align-items:center;justify-content:space-evenly;gap:14px;margin:30px auto 8px}
 .time-picker .icon-btn{border:1px solid #cadcd1;color:var(--green);width:46px;height:46px}
 #timer-value{font-size:3.35rem;min-width:5ch}
+#timer-value.long-time{font-size:clamp(1.42rem,7.8vw,2.55rem);min-width:0}
 #timer-range{width:100%;margin-bottom:12px}
 .history-page{max-width:770px}
 .history-page .section-title{margin-bottom:26px}
@@ -373,8 +396,7 @@ input[type=range]{display:block;margin:0;min-height:38px}
   .time-picker{margin-top:18px}
   .time-picker .icon-btn{width:40px;height:40px}
   #timer-value{font-size:2.7rem}
-  .timer-card .chips{flex-wrap:wrap;gap:6px}
-  .timer-card .chips button{font-size:.79rem}
+  .chips{grid-template-columns:repeat(3,minmax(0,1fr))}
   dialog,#player{max-height:94vh;max-height:94dvh;padding:25px 21px;border-radius:22px}
   .dismiss{right:9px;top:10px}
   .practice h2{font-size:1.29rem;gap:13px}
@@ -399,7 +421,8 @@ input[type=range]{display:block;margin:0;min-height:38px}
   .large .hero-actions{flex-wrap:wrap}
   .large .hero .primary,.large .quick-time{font-size:.84rem}
   .large .preferences .ico-globe{display:none}
-  .large .timer-card .chips button{min-width:68px}
+  .sound-options{gap:6px}
+  .sound-options button{font-size:.84rem}
   .large .chips button{font-size:.79rem}
   .large .sound-button{font-size:.82rem}
   .large .guide{font-size:.79rem}
@@ -411,8 +434,7 @@ input[type=range]{display:block;margin:0;min-height:38px}
   .hero .primary .ico,.quick-time .ico{width:16px}
   .brand{font-size:1.05rem}
   .preferences .ico-globe,.divider{display:none}
-  .chips{flex-wrap:wrap}
-  .chips button{min-width:54px}
+  .time-picker{gap:6px}
   .guide{font-size:.81rem}
   .thought p{width:62%}
 }
@@ -450,6 +472,7 @@ input[type=range]{display:block;margin:0;min-height:38px}
   <dialog id="panel" aria-labelledby="panel-heading"></dialog>
   <dialog id="player" aria-labelledby="player-heading"></dialog>
   <dialog id="sound-panel" aria-labelledby="sound-heading"></dialog>
+  <dialog id="duration-panel" aria-labelledby="duration-heading"></dialog>
   <noscript>โปรดเปิด JavaScript เพื่อใช้ Human OS · Please enable JavaScript to use Human OS.</noscript>
 <script>
 window.HUMAN_PRACTICES = [
@@ -1243,6 +1266,10 @@ window.HUMAN_LABELS = {
   start:['Start practice','เริ่มฝึก','开始练习','練習を始める'],
   minute:['{n} min','{n} นาที','{n} 分钟','{n} 分'],
   duration:['Duration','ระยะเวลา','时长','練習時間'],
+  customTime:['Custom duration','กำหนดเวลาเอง','自定义时长','時間を指定'],
+  minutesLabel:['Minutes','นาที','分钟','分'],
+  timeHelp:['Enter 1 to 1,440 whole minutes.','กรอกจำนวนเต็มตั้งแต่ 1 ถึง 1,440 นาที','请输入 1 至 1,440 之间的整数分钟。','1分から1,440分までの整数を入力してください。'],
+  applyTime:['Set duration','ใช้เวลานี้','确定时长','時間を設定'],
   explore:['Choose a practice','เลือกกิจกรรม','选择练习','練習を選ぶ'],
   guide:['Beginner’s guide','คู่มือผู้เริ่มต้น','新手指南','初めての方へ'],
   week:['This week','สัปดาห์นี้','本周','今週'],
@@ -1252,11 +1279,22 @@ window.HUMAN_LABELS = {
   quote:['Each time you notice your mind wandering, you’re being mindful.','ทุกครั้งที่รู้ว่าใจลอย คือหนึ่งครั้งที่เรามีสติ','每一次察觉到自己走神，都是一次正念练习。','心がそれたと気づくことも、マインドフルネスのひとつです。'],
   quote2:['You can begin again with just one breath.','เริ่มต้นใหม่ได้เสมอ เพียงกลับมารู้สึกถึงลมหายใจ','一次呼吸，就能重新开始。','ひと呼吸で、いつでもまた始められます。'],
   quote3:['Let your next small step have your full attention.','ลองใส่ใจกับก้าวเล็ก ๆ ที่กำลังจะก้าวต่อไป','试着把注意力放在即将迈出的这一步。','次の小さな一歩に、そっと意識を向けましょう。'],
-  sounds:['Nature sounds','เสียงธรรมชาติ','自然音','自然の音'],
+  sounds:['Practice sounds','เสียงประกอบการฝึก','练习伴音','練習中の音'],
+  listen:['Choose a sound to preview. It will start again when you begin.','แตะเพื่อลองฟัง เมื่อเริ่มฝึกเสียงจะเล่นใหม่ตั้งแต่ต้น','点按可试听，开始练习时会从头播放。','タップで試聴できます。練習を始めると最初から再生されます。'],
+  switchSound:['Choose a sound for this session.','เลือกเสียงสำหรับการฝึกครั้งนี้','选择练习时的声音。','練習中に流す音を選んでください。'],
+  file:['My audio','เสียงของฉัน','我的音频','自分の音声'],
+  chooseFile:['Choose an audio file','เลือกไฟล์เสียงจากเครื่อง','选择本机音频','端末から音声を選ぶ'],
+  changeFile:['Change file','เปลี่ยนไฟล์','更换文件','ファイルを変更'],
+  removeFile:['Remove file','นำไฟล์ออก','移除文件','ファイルを外す'],
+  fileHelp:['Use music, a Dharma talk or a chant. Your file stays on this device.','เลือกเพลง เสียงธรรมะ หรือบทสวดได้ ไฟล์จะอยู่ในเครื่องของคุณเท่านั้น','可选择音乐、讲法录音或诵经声。文件仅保留在本机。','音楽、法話、読経などを選べます。ファイルは端末内でのみ再生されます。'],
+  loopFile:['Repeat audio file','เล่นไฟล์เสียงวนซ้ำ','循环播放文件','ファイルを繰り返す'],
+  fileError:['This file could not play. Try another audio file.','เล่นไฟล์นี้ไม่ได้ ลองเลือกไฟล์เสียงอื่น','无法播放此文件，请选择其他音频文件。','再生できません。別の音声ファイルを選んでください。'],
+  bells:['Soft bells','ระฆังเบา ๆ','轻柔钟声','鈴の音'],
+  music:['Gentle music','ดนตรีบรรเลง','轻音乐','穏やかな音楽'],
   off:['Off','ปิดเสียง','关闭','オフ'],
   forest:['Forest','เสียงป่า','森林','森'],
-  rain:['Soft rain','เสียงฝน','细雨','小雨'],
-  sea:['Ocean waves','เสียงคลื่น','海浪','波'],
+  rain:['Soft rain','ฝนเบา ๆ','细雨','小雨'],
+  sea:['Gentle waves','คลื่นเบา ๆ','轻柔海浪','穏やかな波'],
   volume:['Volume','ระดับเสียง','音量','音量'],
   noAudio:['Sound is unavailable on this device.','อุปกรณ์นี้ไม่รองรับเสียง','此设备无法播放声音。','この端末では音を再生できません。'],
   close:['Close','ปิด','关闭','閉じる'],
@@ -1308,7 +1346,10 @@ window.HUMAN_LABELS = {
 
   const settingsKey = 'human-os:settings:v1';
   const historyKey = 'human-os:history:v1';
-  const defaults = { sound: true, voice: false, largeText: false, reducedMotion: false };
+  const defaults = {
+    sound: true, voice: false, largeText: false, reducedMotion: false,
+    ambience: 'off', volume: 45, loopFile: true
+  };
   const cache = new Map();
   const unsaved = new Set();
   let storage;
@@ -1356,8 +1397,10 @@ window.HUMAN_LABELS = {
   function settingsWith(base, changes) {
     const result = { ...base };
     for (const key of Object.keys(defaults)) {
-      if (typeof changes?.[key] === 'boolean') result[key] = changes[key];
+      if (typeof defaults[key] === 'boolean' && typeof changes?.[key] === 'boolean') result[key] = changes[key];
     }
+    if (['off','forest','rain','sea','bells','music'].includes(changes?.ambience)) result.ambience = changes.ambience;
+    if (Number.isInteger(changes?.volume) && changes.volume >= 0 && changes.volume <= 100) result.volume = changes.volume;
     return result;
   }
 
@@ -1411,6 +1454,7 @@ window.HUMAN_LABELS = {
 
   let ctx, active;
   let volume = 0.45;
+  let loopFile = true;
 
   function unlock() {
     try {
@@ -1431,30 +1475,101 @@ window.HUMAN_LABELS = {
   function soundscape(mode) {
     const rate = 22050;
     const length = 18 * rate;
+    const blend = mode === 'forest' ? 0 : rate / 10;
     const buffer = ctx.createBuffer(2, length, rate);
     for (let channel = 0; channel < 2; channel++) {
       const samples = buffer.getChannelData(channel);
-      let low = 0, mid = 0, high = 0, drop = 0, swell = 0;
-      for (let i = 0; i < length; i++) {
+      let low = 0, mid = 0, high = 0, soft = 0, drop = 0, patter = 0, swell = 0;
+      for (let i = -blend; i < length; i++) {
         const noise = Math.random() * 2 - 1;
         low += 0.034 * (noise - low);
         mid += 0.21 * (noise - mid);
         high += 0.70 * (noise - high);
+        soft += 0.32 * (high - soft);
+        let sample;
         if (mode === 'rain') {
-          drop = Math.random() < 0.004 ? Math.random() ** 2 : drop * 0.992;
-          samples[i] = low * 0.14 + mid * 0.05 + high * 0.07 + (high - mid) * drop * 0.26;
+          drop = Math.random() < 0.0018 ? Math.random() ** 2 : drop * 0.9954;
+          patter += 0.024 * (drop - patter);
+          sample = low * 0.10 + mid * 0.045 + soft * 0.023 + (soft - low) * patter * 0.19;
         } else {
           if (i % 32 === 0) {
             const phase = 2 * Math.PI * i / length;
             swell = 0.5 + 0.5 * Math.sin(phase * 2 + 0.55 * Math.sin(phase * 3) + channel * 0.22);
           }
-          samples[i] = mode === 'sea'
-            ? low * (0.29 + 0.22 * swell) + mid * 0.06 + high * (0.008 + 0.07 * swell ** 3)
+          sample = mode === 'sea'
+            ? low * (0.11 + 0.13 * swell) + mid * 0.022 + soft * (0.002 + 0.030 * swell ** 3)
             : low * (0.23 + 0.17 * swell) + mid * 0.035 + high * 0.006;
         }
-        samples[i] *= Math.min(1, i / 80, (length - i - 1) / 80);
+        // Blend the last 100 ms into the continuous lead-in to frame zero.
+        if (!blend) samples[i] = sample * Math.min(1, i / 80, (length - i - 1) / 80);
+        else if (i < 0) samples[length + i] = sample;
+        else if (i < length - blend) samples[i] = sample;
+        else {
+          const angle = (i - length + blend) * Math.PI / (2 * blend);
+          samples[i] = sample * Math.cos(angle) + samples[i] * Math.sin(angle);
+        }
       }
     }
+    return buffer;
+  }
+
+  // Bake the score so background tabs can play without JS scheduling timers.
+  function instrumental(mode) {
+    const rate = 12000;
+    const buffer = ctx.createBuffer(1, 96 * rate, rate);
+    const samples = buffer.getChannelData(0);
+    // A damped sine resonator with a rounded attack and a tail across the loop.
+    function partial(at, hz, level, seconds, attack) {
+      const total = Math.round(seconds * rate);
+      const rise = Math.round(attack * rate);
+      const omega = 2 * Math.PI * hz / rate;
+      const decay = Math.exp(-7 / total);
+      const a = 2 * decay * Math.cos(omega), b = decay * decay;
+      let i = Math.round(at * rate), x = 0, y = Math.sin(omega) * level;
+      for (let n = 0; n < total; n++) {
+        if (i === samples.length) i = 0;
+        samples[i++] += x * Math.min(1, n / rise, (total - n) / 300);
+        const next = a * y - b * x;
+        x = y;
+        y = next;
+      }
+    }
+
+    const pitch = midi => 440 * 2 ** ((midi - 69) / 12);
+    if (mode === 'bells') {
+      const strikes = [[0.5, 57], [14, 64], [29, 62], [42, 57], [59, 59], [71, 66], [83, 62]];
+      for (const [at, key] of strikes) {
+        const hz = pitch(key);
+        partial(at, hz, 0.055, 24, 0.055);
+        partial(at, hz + 0.49, 0.019, 20, 0.075);
+        partial(at, hz * 2.018, 0.015, 12, 0.028);
+        partial(at, hz * 3.095, 0.005, 6, 0.024);
+      }
+      return buffer;
+    }
+
+    // Six-second phrases. A low open fifth supports an answering harp line.
+    const bass = [50, 47, 43, 45, 50, 47, 43, 45, 47, 43, 50, 45, 43, 47, 45, 50];
+    const melody = [
+      [66, 69, 76, 74], [71, 69, 66], [67, 71, 74, 71], [69, 64],
+      [62, 66, 69, 74], [78, 76, 74], [71, 67, 62, 71], [69, 76, 73],
+      [71, 74, 78], [79, 78, 74, 71], [69, 66, 64, 62], [64, 69],
+      [71, 74, 79, 78], [74, 71, 66], [64, 69, 73, 76], [74, 69, 66]
+    ];
+    function pluck(at, key, level) {
+      const hz = pitch(key);
+      partial(at, hz, level, 6.8, 0.026);
+      partial(at, hz * 1.002, level * 0.19, 5.9, 0.05);
+      partial(at, hz * 2.001, level * 0.23, 3.4, 0.019);
+      partial(at, hz * 3.004, level * 0.065, 1.9, 0.013);
+    }
+    melody.forEach((line, bar) => {
+      const at = bar * 6;
+      pluck(at, bass[bar], 0.032);
+      pluck(at + 1.5, bass[bar] + 7, 0.019);
+      const beats = bar % 2 ? [0.4, 2.25, 4.52, 5.24] : [0.75, 1.87, 3.02, 4.5];
+      line.forEach((key, j) => pluck(at + beats[j], key, [0.035, 0.025, 0.032, 0.023][j]));
+    });
     return buffer;
   }
 
@@ -1474,7 +1589,7 @@ window.HUMAN_LABELS = {
   }
 
   function birds(track) {
-    if (track !== active || ctx.state === 'closed') return;
+    if (track !== active || track.paused || ctx.state === 'closed') return;
     track.timer = setTimeout(() => birds(track), 11000 + Math.random() * 16000);
     if (ctx.state !== 'running') return;
     const pitch = 1700 + Math.random() * 650;
@@ -1484,36 +1599,152 @@ window.HUMAN_LABELS = {
     if (Math.random() > 0.5) tone(track.gain, now + 0.42, pitch, 0.22, 0.014, 1.35);
   }
 
+  function connect(track, source, fade) {
+    const gain = ctx.createGain();
+    const now = ctx.currentTime;
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.setTargetAtTime(volume, now, fade);
+    source.connect(gain);
+    gain.connect(ctx.destination);
+    track.source = source;
+    track.gain = gain;
+  }
+
+  function startBuffer(track) {
+    const source = ctx.createBufferSource();
+    source.buffer = track.buffer;
+    source.loop = true;
+    connect(track, source, track.offset ? 0.04 : 0.24);
+    const gain = track.gain;
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    track.start = ctx.currentTime;
+    source.start(track.start, track.offset);
+    if (track.mode === 'forest') track.timer = setTimeout(() => birds(track), 2400);
+  }
+
+  function pauseBuffer(track) {
+    clearTimeout(track.timer);
+    const { source, gain } = track;
+    if (!source) return;
+    track.source = track.gain = null;
+    const now = ctx.currentTime;
+    track.offset = (track.offset + now - track.start) % track.buffer.duration;
+    if (ctx.state === 'running') {
+      gain.gain.setTargetAtTime(0, now, 0.018);
+      source.stop(now + 0.14);
+    } else {
+      source.disconnect();
+      gain.disconnect();
+      if (ctx.state !== 'closed') source.stop();
+    }
+  }
+
   function stop() {
-    if (!active) return;
-    const { source, gain, timer } = active;
+    const track = active;
     active = null;
-    clearTimeout(timer);
-    if (ctx.state === 'closed') return;
-    gain.gain.setTargetAtTime(0, ctx.currentTime, 0.10);
-    source.stop(ctx.currentTime + 0.8);
+    if (!track) return;
+    if (!track.media) {
+      pauseBuffer(track);
+      track.buffer = null;
+      return;
+    }
+    const { media, url } = track;
+    media.onerror = null;
+    track.media = track.url = null;
+    try {
+      media.pause();
+      track.source?.disconnect();
+      track.gain?.disconnect();
+      track.source = track.gain = null;
+      media.removeAttribute('src');
+      media.load();
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   function setAmbience(mode) {
     try {
       if (mode === 'off') { stop(); return true; }
-      if (!['rain', 'forest', 'sea'].includes(mode) || !unlock()) return false;
-      if (active?.mode === mode && active.source.context === ctx) return true;
-      const source = ctx.createBufferSource();
-      const gain = ctx.createGain();
-      source.buffer = soundscape(mode);
-      source.loop = true;
-      source.connect(gain);
-      gain.connect(ctx.destination);
-      source.onended = () => { source.disconnect(); gain.disconnect(); };
+      if (!['rain', 'forest', 'sea', 'bells', 'music'].includes(mode) || !unlock()) return false;
+      if (active?.mode === mode) return setPaused(false);
+      const buffer = mode === 'bells' || mode === 'music' ? instrumental(mode) : soundscape(mode);
       stop();
-      gain.gain.setValueAtTime(0, ctx.currentTime);
-      gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.28);
-      source.start();
-      const track = active = { mode, source, gain };
-      if (mode === 'forest') track.timer = setTimeout(() => birds(track), 2400);
+      active = { mode, buffer, offset: 0, paused: false };
+      startBuffer(active);
       return true;
     } catch {
+      stop();
+      return false;
+    }
+  }
+
+  function mediaError(track) {
+    if (active !== track) return;
+    stop();
+    window.dispatchEvent(new Event('human-audio-error'));
+  }
+
+  function playFile(track) {
+    const run = ++track.run;
+    track.media.play()?.catch(() => {
+      // A pause can reject an earlier pending play, even after another resume.
+      if (track.run === run && !track.paused) mediaError(track);
+    });
+  }
+
+  function setFile(file) {
+    if (!file?.size || !window.Audio || !window.URL?.createObjectURL) return false;
+    try {
+      const media = new window.Audio();
+      stop();
+      const useGain = unlock() && ctx.createMediaElementSource;
+      const url = URL.createObjectURL(file);
+      const track = active = { media, url, paused: false, run: 0 };
+      media.loop = loopFile;
+      media.preload = 'metadata';
+      media.onerror = () => mediaError(track);
+      // The element streams a local blob. A gain node also works on iOS,
+      // where the element's own volume control may be read-only.
+      if (useGain) {
+        connect(track, ctx.createMediaElementSource(media), 0.025);
+      } else {
+        media.volume = volume;
+      }
+      media.src = url;
+      playFile(track);
+      return true;
+    } catch {
+      stop();
+      return false;
+    }
+  }
+
+  function setLoop(enabled) {
+    loopFile = !!enabled;
+    if (active?.media) active.media.loop = loopFile;
+    return true;
+  }
+
+  function setPaused(paused) {
+    const track = active;
+    if (!track || track.paused === !!paused) return true;
+    try {
+      track.paused = !!paused;
+      if (track.media) {
+        if (paused) track.media.pause();
+        else if (!track.media.ended) {
+          if (track.gain && (!unlock() || active !== track)) return false;
+          playFile(track);
+        }
+      } else if (paused) pauseBuffer(track);
+      else {
+        if (!unlock() || active !== track) return false;
+        startBuffer(track);
+      }
+      return true;
+    } catch {
+      stop();
       return false;
     }
   }
@@ -1522,7 +1753,8 @@ window.HUMAN_LABELS = {
     if (!Number.isFinite(fraction)) return false;
     volume = Math.max(0, Math.min(1, fraction));
     try {
-      if (active) active.gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.035);
+      if (active?.gain) active.gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.035);
+      else if (active?.media) active.media.volume = volume;
       return true;
     } catch {
       return false;
@@ -1543,7 +1775,7 @@ window.HUMAN_LABELS = {
     }
   }
 
-  window.HumanAudio = Object.freeze({ unlock, setAmbience, setVolume, chime });
+  window.HumanAudio = Object.freeze({ unlock, setAmbience, setFile, setLoop, setPaused, setVolume, chime });
 })();
 
 </script>
@@ -1551,6 +1783,9 @@ window.HUMAN_LABELS = {
 // Single-color, line-drawn interface icons in a shared 24-unit grid.
 window.icon = (() => {
   const paths = {
+    music:'M9 17V6l12-3v11M9 10l12-3M9 17a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0ZM21 14a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0Z',
+    file:'M3 15V7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM12 11v6m-3-3h6',
+    edit:'m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1ZM14 6l4 4',
     home: 'M3 10.5 10.7 4a2 2 0 0 1 2.6 0l7.7 6.5v8.3a2 2 0 0 1-2 2h-4.4v-7H9.4v7H5a2 2 0 0 1-2-2Z',
     timer: 'M10 2h4m-2 0v3m7 2 1.5-1.5M12 9v4l3-2m5 2a8 8 0 1 1-16 0 8 8 0 1 1 16 0Z',
     history: 'M3 5v5h5M3.4 10a9 9 0 1 1 1.5 7.5M12 7v5l3.5 2',
@@ -1596,6 +1831,9 @@ const audio = window.HumanAudio;
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const main = $('#main'), panel = $('#panel'), player = $('#player'), sounds = $('#sound-panel');
+const durationDialog = $('#duration-panel');
+const presets = [1, 3, 5, 10, 15, 30];
+const maxMinutes = 24 * 60;
 const languageKey = 'human-os:language';
 const onlineEdition = ['https:','http:'].includes(location.protocol) && !!document.querySelector('link[rel=manifest]');
 let installPrompt = null, cached = false;
@@ -1603,7 +1841,10 @@ let lang = languages[0];
 try { lang = languages.find(l => l.code === localStorage.getItem(languageKey)) || lang; } catch {}
 let prefs = store.getSettings();
 let quickMinutes = 3, timerMinutes = 5, detailMinutes;
-let ambience = 'off', volume = 45;
+let ambience = prefs.ambience, volume = prefs.volume;
+let audioFile = null;
+audio.setVolume(volume / 100);
+audio.setLoop(prefs.loopFile);
 let session = null, interval, wakeLock;
 const t = (key, n) => window.HUMAN_LABELS[key][languages.indexOf(lang)].replace('{n}', n);
 const mins = n => t('minute', n);
@@ -1618,9 +1859,13 @@ const dismiss = () => iconButton('close','x',t('close'),'dismiss');
 const primary = (action, label, symbol='play') =>
   `<button class="primary" data-act="${action}">${symbol ? icon(symbol,20) : ''}${label}</button>`;
 const clipTime = n => String(n).padStart(2, '0');
-const formatTime = n => clipTime(Math.floor(n / 60)) + ':' + clipTime(n % 60);
+function formatTime(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const mmss = clipTime(Math.floor(seconds / 60) % 60) + ':' + clipTime(seconds % 60);
+  return h ? clipTime(h) + ':' + mmss : mmss;
+}
 const soundText = () => t(ambience === 'off' ? 'sounds' : ambience);
-const soundButton = () => `<button class="sound-button" data-act="sounds" aria-haspopup="dialog" data-on="${ambience!=='off'}">
+const soundButton = () => `<button class="sound-button" data-act="sounds" aria-haspopup="dialog" aria-label="${t('sounds')} · ${t(ambience)}" data-on="${ambience!=='off'}">
   ${icon('wave',19)}<span>${soundText()}</span></button>`;
 
 function languagePicker() {
@@ -1658,7 +1903,7 @@ function homeView() {
       <div class="hero-actions">
         ${primary('quick',t('start'))}
         <label class="quick-time">${icon('clock',19)}<span>${mins(quickMinutes)}</span>${icon('down',16)}
-          <select aria-label="${t('duration')}" id="quick-time">${[1,3,5,10,15].map(n=>`<option value="${n}" ${quickMinutes===n?'selected':''}>${mins(n)}</option>`).join('')}</select>
+          <select aria-label="${t('duration')}" id="quick-time">${quickOptions()}</select>
         </label>
       </div>
     </div>
@@ -1726,9 +1971,81 @@ function historyView() {
   </div>`;
 }
 
-function timeChips(action, list, selected) {
-  return `<div class="chips">${list.map(n =>
-    `<button data-act="${action}" data-min="${n}" aria-pressed="${selected===n}">${mins(n)}</button>`).join('')}</div>`;
+function quickOptions() {
+  const choices = [...new Set([...presets,quickMinutes])].sort((a,b)=>a-b);
+  return choices.map(n=>`<option value="${n}" ${quickMinutes===n?'selected':''}>${mins(n)}</option>`).join('') +
+    `<option value="custom">${t('customTime')}…</option>`;
+}
+
+function customLabel(minutes) {
+  return presets.includes(minutes) ? t('customTime') : t('customTime') + ' · ' + mins(minutes);
+}
+
+function timeChips(action, selected) {
+  return `<div class="chips">${presets.map(n =>
+    `<button data-act="${action}" data-min="${n}" aria-pressed="${selected===n}">${mins(n)}</button>`).join('')}
+    <button data-act="custom" data-for="${action}" aria-haspopup="dialog" aria-pressed="${!presets.includes(selected)}">
+      ${icon('edit',16)}<span>${customLabel(selected)}</span>
+    </button>
+  </div>`;
+}
+
+function markDuration(action, minutes) {
+  $$(`[data-act="${action}"]`).forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.min)===minutes));
+  const custom = $(`[data-act="custom"][data-for="${action}"]`);
+  custom.setAttribute('aria-pressed',!presets.includes(minutes));
+  custom.querySelector('span').textContent = customLabel(minutes);
+}
+
+function applyDuration(target, minutes) {
+  if (target === 'preset') return updateTimerMinutes(minutes);
+  if (target === 'duration') {
+    detailMinutes = minutes;
+    markDuration(target,minutes);
+    return;
+  }
+  quickMinutes = minutes;
+  $('#quick-time').innerHTML = quickOptions();
+  $('.quick-time span').textContent = mins(minutes);
+}
+
+function customDuration(target) {
+  const current = target === 'quick' ? quickMinutes : target === 'duration' ? detailMinutes : timerMinutes;
+  durationDialog.innerHTML = `${dismiss()}<h2 id="duration-heading">${t('customTime')}</h2>
+    <form novalidate>
+      <label class="manual-time">
+        <input autofocus id="custom-minutes" inputmode="numeric" autocomplete="off" value="${current}" aria-describedby="time-help">
+        <span>${t('minutesLabel')}</span>
+      </label>
+      <p id="time-help">${t('timeHelp')}</p>
+      <output aria-live="polite" for="custom-minutes">${formatTime(current*60)}</output>
+      <div class="pair">
+        <button type="button" class="secondary" data-act="close">${t('cancel')}</button>
+        <button type="submit" class="primary">${t('applyTime')}</button>
+      </div>
+    </form>`;
+  const input = $('#custom-minutes');
+  const form = durationDialog.querySelector('form');
+  function validate() {
+    const raw = input.value.trim().normalize('NFKC').replace(/[๐-๙]/g,d=>String(d.charCodeAt(0)-0x0e50));
+    const value = /^[0-9]+$/.test(raw) ? Number(raw) : 0;
+    const valid = value >= 1 && value <= maxMinutes;
+    input.setAttribute('aria-invalid',!valid);
+    form.querySelector('output').textContent = valid ? formatTime(value*60) : '—';
+    form.querySelector('[type=submit]').disabled = !valid;
+    return valid ? value : null;
+  }
+  input.oninput = validate;
+  form.onsubmit = e=>{
+    e.preventDefault();
+    const n = validate();
+    if (!n) return input.focus();
+    applyDuration(target,n);
+    durationDialog.close();
+  };
+  durationDialog.showModal();
+  input.focus();
+  input.select();
 }
 
 function timerView() {
@@ -1741,21 +2058,23 @@ function timerView() {
         <output id="timer-value" aria-live="polite"></output>
         ${iconButton('more','plus',t('more'))}
       </div>
-      <input type="range" min="1" max="60" step="1" aria-label="${t('duration')}" id="timer-range">
-      ${timeChips('preset',[1,5,10,15,30],timerMinutes)}
+      <input type="range" min="1" max="120" step="1" aria-label="${t('duration')}" id="timer-range">
+      ${timeChips('preset',timerMinutes)}
       ${primary('start-timer',t('setTimer'))}
       ${soundButton()}
     </div></section>`;
 }
 
 function updateTimerMinutes(n) {
-  timerMinutes = Math.max(1,Math.min(60,n));
+  timerMinutes = Math.max(1,Math.min(maxMinutes,n));
   $('#timer-value').textContent = formatTime(timerMinutes*60);
+  $('#timer-value').classList.toggle('long-time',timerMinutes>=60);
+  if (timerMinutes>Number($('#timer-range').max)) $('#timer-range').max=timerMinutes;
   $('#timer-range').value = timerMinutes;
   $('#timer-range').setAttribute('aria-valuetext',mins(timerMinutes));
   $('[data-act=less]').disabled = timerMinutes===1;
-  $('[data-act=more]').disabled = timerMinutes===60;
-  $$('[data-act=preset]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.min)===timerMinutes));
+  $('[data-act=more]').disabled = timerMinutes===maxMinutes;
+  markDuration('preset',timerMinutes);
 }
 
 
@@ -1778,7 +2097,7 @@ function practicePanel(id) {
     </details>
     <div class="tip">${icon('leaf',19)}<p>${p.tip}</p></div>
     <div class="duration-line"><strong>${t('duration')}</strong>${soundButton()}</div>
-    ${timeChips('duration',[1,3,5,10],detailMinutes)}
+    ${timeChips('duration',detailMinutes)}
     <button class="primary full" data-act="start" data-id="${id}">${icon('play')}${t('start')}</button>`);
 }
 
@@ -1816,29 +2135,90 @@ function settingsPanel() {
 }
 
 function soundPanel() {
+  const options = ['off','forest','rain','sea','bells','music'];
+  const symbols = {off:'mute',bells:'bell'};
   sounds.innerHTML = `${dismiss()}<h2 id="sound-heading">${t('sounds')}</h2>
-    <div class="sound-options">${['off','forest','rain','sea'].map(m=>`
-      <button data-act="ambience" data-mode="${m}" aria-pressed="${m===ambience}">
-      ${icon(m==='off'?'mute':m,24)}${t(m)}</button>`).join('')}</div>
+    <p class="listen">${t(session?'switchSound':'listen')}</p>
+    <div class="sound-options">${options.map(m=>`
+      <button data-act="ambience" data-mode="${m}">
+        ${icon(symbols[m]||m,23)}<span>${t(m)}</span>
+      </button>`).join('')}
+    </div>
+    <div class="own-sound">
+      <input hidden id="sound-file" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.flac" aria-label="${t('chooseFile')}">
+      <button class="file-choice" data-mode="file" data-act="file">
+        ${icon('file',22)}<span id="file-title"></span>
+      </button>
+      <p class="file-hint">${t('fileHelp')}</p>
+      <div class="file-controls" hidden>
+        <button class="text-button" data-act="replace-file">${icon('edit',16)}${t('changeFile')}</button>
+        <button class="text-button" data-act="forget-file">${icon('x',16)}${t('removeFile')}</button>
+      </div>
+      <label class="toggle loop-file" hidden>
+        <span>${t('loopFile')}</span>
+        <input type="checkbox" role="switch" data-pref="loopFile" ${prefs.loopFile?'checked':''}>
+      </label>
+    </div>
+    <p role="alert" id="audio-error"></p>
     <label class="volume">${icon('sound',20)}
       <input aria-label="${t('volume')}" id="volume" type="range" value="${volume}" min="0" max="100">
-      <output>${volume}%</output></label>
-    <p role="alert" id="audio-error"></p>
+      <output for="volume">${volume}%</output></label>
     ${primary('close',t('done'),'check')}`;
+  refreshSound();
   sounds.showModal();
+  sounds.scrollTop=0;
 }
-function setAmbience(mode) {
-  if (!audio.setAmbience(mode)) {
-    if ($('#audio-error')) $('#audio-error').textContent=t('noAudio');
-    return;
+
+function refreshSound() {
+  if ($('#file-title')) {
+    // User-provided filenames are displayed as text, never HTML.
+    $('#file-title').textContent=audioFile ? audioFile.name : t('chooseFile');
+    $('.file-hint').hidden=!!audioFile;
+    $('.file-controls').hidden=!audioFile;
+    $('.loop-file').hidden=ambience!=='file';
   }
-  ambience = mode;
-  $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===mode));
+  $$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===ambience));
   $$('.sound-button').forEach(b=>{
-    b.dataset.on = mode!=='off';
+    b.dataset.on = ambience!=='off';
     b.querySelector('span').textContent=soundText();
+    b.setAttribute('aria-label', t('sounds')+' · '+t(ambience));
   });
 }
+
+function soundProblem(file) {
+  audio.setAmbience('off');
+  ambience='off';
+  if (file) audioFile=null;
+  prefs=store.updateSettings({ambience:'off'});
+  refreshSound();
+  if (sounds.open) $('#audio-error').textContent=t(file?'fileError':'noAudio');
+  else if (session && $('#player-error')) $('#player-error').textContent=t(file?'fileError':'noAudio');
+}
+
+function playSound(mode) {
+  if ($('#audio-error')) $('#audio-error').textContent='';
+  if ($('#player-error')) $('#player-error').textContent='';
+  const success = mode==='file' ? audio.setFile(audioFile) : audio.setAmbience(mode);
+  if (!success) {
+    soundProblem(mode==='file');
+    return false;
+  }
+  return true;
+}
+
+function selectSound(mode) {
+  if (!playSound(mode)) return;
+  ambience=mode;
+  // Only the built-in sound ID and settings persist. A local file lives in this tab.
+  prefs=store.updateSettings({ambience:mode==='file'?'off':mode});
+  refreshSound();
+}
+
+window.addEventListener('human-audio-error',()=>soundProblem(true));
+sounds.addEventListener('close',()=>{
+  if (!session) audio.setAmbience('off');
+  else if (session.paused) audio.setPaused(true);
+});
 
 // Countdown time is derived from an absolute deadline so throttled tabs do not drift.
 function quiet() {
@@ -1892,6 +2272,7 @@ function startSession(id, minutes) {
     <div class="player-actions">
       <button data-act="pause" class="primary" autofocus>${icon('pause')}${t('pause')}</button>
       ${soundButton()}
+      <p id="player-error" role="alert"></p>
     </div>
     <div class="stop-check" hidden>
       <h3>${t('leave')}</h3><p>${t('leaveInfo')}</p>
@@ -1899,6 +2280,7 @@ function startSession(id, minutes) {
     </div>`;
   if (!player.open) player.showModal();
   player.scrollTop=0;
+  playSound(ambience);
   tick();
   clearInterval(interval);
   interval=setInterval(tick,250);
@@ -1911,6 +2293,7 @@ function tick() {
   s.remaining=Math.max(0, Math.min(s.ms, s.deadline-Date.now()));
   if (s.remaining<=0) return finishSession();
   const time = formatTime(Math.ceil(s.remaining/1000));
+  $('#remaining').classList.toggle('long-time',time.length>5);
   if ($('#remaining').textContent!==time) $('#remaining').textContent=time;
   $('#progress').style.strokeDashoffset=1-s.remaining/s.ms;
   const index = s.practice ? Math.min(3,Math.floor((1-s.remaining/s.ms)*4)) : 0;
@@ -1935,6 +2318,7 @@ function setPaused(paused) {
     interval=setInterval(tick,250);
   }
   session.paused=paused;
+  if (!audio.setPaused(paused)) soundProblem(ambience==='file');
   if (!paused) keepAwake();
   $('#clock-label').textContent=t(paused?'paused':'remaining');
   player.classList.toggle('paused',paused);
@@ -1957,7 +2341,7 @@ function cleanUp() {
   clearInterval(interval);
   releaseScreen();
   quiet();
-  setAmbience('off');
+  audio.setAmbience('off');
   session=null;
 }
 
@@ -1988,7 +2372,7 @@ function closeDialog(d) {
     d.close();
   }
 }
-[panel,player,sounds].forEach(d=>{
+[panel,player,sounds,durationDialog].forEach(d=>{
   d.addEventListener('cancel', e=>{e.preventDefault();closeDialog(d);});
   d.addEventListener('click', e=>{
     if (e.target!==d) return;
@@ -2014,16 +2398,28 @@ document.addEventListener('click',e=>{
       break;
     case 'practice': practicePanel(id); break;
     case 'sounds': soundPanel(); break;
-    case 'ambience': setAmbience(mode); break;
-    case 'duration':
-      detailMinutes=Number(min);
-      $$('[data-act=duration]').forEach(b=>b.setAttribute('aria-pressed',b===button));
+    case 'ambience': selectSound(mode); break;
+    case 'file':
+    case 'replace-file':
+      if (act==='file' && audioFile) selectSound('file');
+      else {
+        // Unlock during the tap, before the system picker takes focus.
+        audio.unlock();
+        $('#sound-file').click();
+      }
       break;
+    case 'forget-file':
+      if (ambience==='file') selectSound('off');
+      audioFile=null;
+      refreshSound();
+      break;
+    case 'custom': customDuration(button.dataset.for); break;
+    case 'duration':
+    case 'preset': applyDuration(act,Number(min)); break;
     case 'quick': startSession('breath',quickMinutes); break;
     case 'start': startSession(id,detailMinutes); break;
     case 'less': updateTimerMinutes(timerMinutes-1); break;
     case 'more': updateTimerMinutes(timerMinutes+1); break;
-    case 'preset': updateTimerMinutes(Number(min)); break;
     case 'start-timer': startSession('timer',timerMinutes); break;
     case 'repeat': startSession(id,Number(min)); break;
     case 'pause': setPaused(!session.paused); break;
@@ -2056,14 +2452,28 @@ document.addEventListener('change',e=>{
     render();
     $('[data-lang]').focus({preventScroll:true});
   } else if (el.id==='quick-time') {
-    quickMinutes=Number(el.value);
-    $('.quick-time span').textContent=mins(quickMinutes);
+    if (el.value==='custom') {
+      el.value=String(quickMinutes);
+      customDuration('quick');
+    } else applyDuration('quick',Number(el.value));
+  } else if (el.id==='sound-file') {
+    const file=el.files[0];
+    el.value='';
+    if (file && sounds.open) {
+      audioFile=file;
+      selectSound('file');
+    }
+  } else if (el.id==='volume') {
+    prefs=store.updateSettings({volume});
   } else if (el.dataset.pref) {
     prefs=store.updateSettings({[el.dataset.pref]:el.checked});
+    if (el.dataset.pref==='loopFile') audio.setLoop(prefs.loopFile);
     applySettings();
   }
 });
 window.addEventListener('hashchange',()=>{
+  if (durationDialog.open) durationDialog.close();
+  if (sounds.open && !session) sounds.close();
   if (panel.open) panel.close();
   render();
   window.scrollTo(0,0);
@@ -2072,7 +2482,7 @@ window.addEventListener('storage',()=>{ if (!session && !panel.open) render(); }
 document.addEventListener('visibilitychange',()=>{
   if (!document.hidden) {
     if (session) { tick(); keepAwake(); }
-    else if (!panel.open && !sounds.open && !player.open && route()!=='timer') render();
+    else if (!panel.open && !sounds.open && !player.open && !durationDialog.open && route()!=='timer') render();
   }
 });
 window.speechSynthesis?.getVoices();

@@ -2,7 +2,7 @@
 
 const scope = self.registration.scope;
 const prefix = 'human-os|' + scope + '|';
-const cacheName = prefix + 'v3';
+const cacheName = prefix + 'v4';
 const index = new URL('index.html', scope).href;
 const files = new Set([
   './', 'styles.css', 'app.webmanifest',
